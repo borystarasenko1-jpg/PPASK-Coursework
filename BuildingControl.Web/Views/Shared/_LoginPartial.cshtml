@@ -1,0 +1,44 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> SignInManager
+@inject UserManager<IdentityUser> UserManager
+
+<ul class="navbar-nav">
+@if (SignInManager.IsSignedIn(User))
+{
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Профіль">@User.Identity?.Name</a>
+    </li>
+    <li class="nav-item d-flex align-items-center">
+        @if (User.IsInRole(AppRoles.Admin))
+        {
+            <span class="badge bg-danger">Адміністратор</span>
+        }
+        @if (User.IsInRole(AppRoles.Technician))
+        {
+            <span class="badge bg-warning text-dark">Техн. спеціаліст</span>
+        }
+        @if (User.IsInRole(AppRoles.Operator))
+        {
+            <span class="badge bg-success">Оператор</span>
+        }
+        @if (!User.IsInRole(AppRoles.Admin) && !User.IsInRole(AppRoles.Technician) && !User.IsInRole(AppRoles.Operator))
+        {
+            <span class="badge bg-secondary">Перегляд</span>
+        }
+    </li>
+    <li class="nav-item">
+        <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Scheme", new { area = "" })">
+            <button type="submit" class="nav-link btn btn-link text-dark">Вийти</button>
+        </form>
+    </li>
+}
+else
+{
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register">Реєстрація</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Вхід</a>
+    </li>
+}
+</ul>

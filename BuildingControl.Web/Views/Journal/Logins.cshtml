@@ -1,0 +1,17 @@
+@model List<BuildingControl.Web.Data.LoginEvent>
+@{
+    ViewData["Title"] = "Журнал входів";
+}
+<h2>Журнал входів користувачів</h2>
+<table class="table table-sm w-auto">
+    <tr><th>Час</th><th>Користувач</th><th>Результат</th><th>IP</th></tr>
+    @foreach (var e in Model)
+    {
+        <tr class="@(e.Succeeded ? "" : "table-danger")">
+            <td>@e.TimeUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+            <td>@e.UserName</td>
+            <td>@e.Result</td>
+            <td>@e.IpAddress</td>
+        </tr>
+    }
+</table>

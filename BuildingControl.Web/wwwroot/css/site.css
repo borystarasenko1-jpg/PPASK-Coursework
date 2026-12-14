@@ -1,0 +1,223 @@
+html {
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+html {
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+}
+
+/* Мнемосхема */
+.scheme {
+    position: relative;
+    width: 1040px;
+    height: 480px;
+    border: 1px solid #ccc;
+    background: url('/img/building.svg') 0 0 / 100% 100% no-repeat;
+}
+
+.sensor {
+    position: absolute;
+    width: 210px;
+    padding: 6px 10px;
+    background: #fff;
+    border: 2px solid #2b6cb0;
+    border-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
+    font-size: 14px;
+}
+
+    .sensor .value {
+        font-size: 22px;
+        font-weight: bold;
+        font-family: Consolas, monospace;
+    }
+
+    .sensor .limits, .sensor .time {
+        font-size: 12px;
+        color: #666;
+    }
+
+    .sensor.fresh {
+        background: #e8f6ec;
+    }
+
+.scheme-status {
+    margin-top: 8px;
+    color: #555;
+}
+
+/* Годинник у навігаційній панелі */
+.scada-clock {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    margin-right: 1rem;
+    line-height: 1.1;
+}
+
+    .scada-clock b {
+        font-size: 1.3rem;
+        font-family: Consolas, monospace;
+    }
+
+    .scada-clock small {
+        color: #666;
+    }
+
+/* Мнемосхема і календар поруч */
+.scada-page {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+/* Календар поточного місяця */
+.cal {
+    border-collapse: collapse;
+    text-align: center;
+    background: #fff;
+}
+
+    .cal caption {
+        caption-side: top;
+        text-align: center;
+        font-weight: bold;
+        color: #333;
+    }
+
+    .cal th, .cal td {
+        width: 34px;
+        padding: 4px;
+        border: 1px solid #ddd;
+    }
+
+    .cal th {
+        color: #888;
+        font-weight: normal;
+    }
+
+    .cal .weekend {
+        color: #c0392b;
+    }
+
+    .cal .today {
+        background: #2b6cb0;
+        color: #fff;
+        font-weight: bold;
+    }
+
+/* Аварійне підсвічування датчика */
+.sensor.alarm {
+    background: #ffd6d6;
+    border-color: #c0392b;
+    outline: 2px solid #c0392b;
+    animation: alarm-blink 1s step-end infinite;
+}
+
+.sensor.alarm-low {
+    background: #d6e6ff;
+}
+
+@keyframes alarm-blink {
+    50% { outline-color: transparent; }
+}
+
+
+/* Виконавчі механізми на мнемосхемі: вимкнений — сірий, увімкнений — зелений */
+.actuator {
+    position: absolute;
+    width: 240px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
+    background: #e3e3e3;
+    color: #666;
+}
+
+    .actuator .icon {
+        display: inline-block;
+        font-size: 28px;
+        line-height: 1;
+    }
+
+    .actuator .state {
+        font-size: 18px;
+        font-weight: bold;
+    }
+
+    .actuator.on {
+        background: #d4f5dc;
+        color: #14672b;
+        outline: 2px solid #2e9e4d;
+    }
+
+    .actuator.on[data-kind="fan"] .icon {
+        animation: actuator-spin 1s linear infinite;
+    }
+
+    .actuator.on[data-kind="heater"] .icon {
+        animation: actuator-pulse 1s ease-in-out infinite;
+        color: #c0392b;
+    }
+
+    .actuator.on[data-kind="light"] .icon {
+        color: #e0a800;
+        animation: actuator-pulse 1.5s ease-in-out infinite;
+    }
+
+@keyframes actuator-spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes actuator-pulse {
+    50% { transform: scale(1.3); }
+}
+
+.actuator .mode {
+    font-size: 12px;
+}
+
+.actuator.manual {
+    border: 2px dashed #b7791f;
+}
+
+.side-panel {
+    width: 300px;
+}
+
+.control-panel {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    width: 1040px;
+}
+
+.control-card .btn-group .btn.active {
+    color: #fff;
+    background-color: #0d6efd;
+}
+
+.trend-box {
+    position: relative;
+    height: 460px;
+    width: 100%;
+    max-width: 1300px;
+}

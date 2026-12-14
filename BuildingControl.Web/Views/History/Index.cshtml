@@ -1,0 +1,64 @@
+@model HistoryPage
+@{
+    ViewData["Title"] = "Історія";
+    var f = Model.Filter;
+    string Name(string topic) => Model.Sensors.FirstOrDefault(s => s.Topic == topic) is { } s ? s.Tag + " " + s.Name : topic;
+    string Val(BuildingControl.Web.Data.SensorSample s) => s.Unit == "bool" ? (s.Value > 0 ? "рух є" : "руху немає")
+        : s.Value.ToString(s.Unit == "°C" ? "0.0" : "0", new System.Globalization.CultureInfo("uk-UA")) + " " + s.Unit;
+}
+<h2>Історія показань датчиків</h2>
+@if (ViewBag.SavedBy != null)
+{
+    <div class="alert alert-success py-2">Збережено знімок показань користувачем @ViewBag.SavedBy. <a asp-action="Index">Показати всю історію</a></div>
+}
+<form method="get" class="row g-2 align-items-end mb-2">
+    <div class="col-auto">
+        <label class="form-label small mb-0">Датчик</label>
+        <select name="Sensor" class="form-select">
+            <option value="">усі датчики</option>
+            @foreach (SensorView s in Model.Sensors)
+            {
+                <option value="@s.Key" selected="@(f.Sensor == s.Key)">@s.Tag @s.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">З</label>
+        <input type="datetime-local" name="From" value="@f.From?.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">По</label>
+        <input type="datetime-local" name="To" value="@f.To?.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary">Показати</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Скинути</a>
+        <a class="btn btn-outline-success" asp-action="Export" asp-route-Sensor="@f.Sensor"
+           asp-route-From="@f.From?.ToString("yyyy-MM-ddTHH:mm")" asp-route-To="@f.To?.ToString("yyyy-MM-ddTHH:mm")">Експорт CSV</a>
+    </div>
+</form>
+<div class="text-muted small mb-1">Знайдено записів: @Model.Total. Сторінка @f.Page з @Model.Pages.</div>
+<table class="table table-sm table-striped w-auto">
+    <tr><th>Час вимірювання</th><th>Датчик</th><th>Значення</th><th>Одиниця</th><th>Записав</th></tr>
+    @foreach (var s in Model.Items)
+    {
+        <tr>
+            <td>@s.MeasuredAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+            <td>@Name(s.Topic)</td>
+            <td class="text-end">@Val(s)</td>
+            <td>@(s.Unit == "bool" ? "—" : s.Unit)</td>
+            <td>@(s.SavedBy == "auto" ? "автоматично" : s.SavedBy)</td>
+        </tr>
+    }
+</table>
+<nav>
+    <ul class="pagination pagination-sm">
+        @for (int p = Math.Max(1, f.Page - 5); p <= Math.Min(Model.Pages, f.Page + 5); p++)
+        {
+            <li class="page-item @(p == f.Page ? "active" : "")">
+                <a class="page-link" asp-action="Index" asp-route-Page="@p" asp-route-Sensor="@f.Sensor"
+                   asp-route-From="@f.From?.ToString("yyyy-MM-ddTHH:mm")" asp-route-To="@f.To?.ToString("yyyy-MM-ddTHH:mm")">@p</a>
+            </li>
+        }
+    </ul>
+</nav>

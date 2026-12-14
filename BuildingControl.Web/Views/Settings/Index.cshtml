@@ -1,0 +1,35 @@
+@model List<SensorView>
+@{
+    ViewData["Title"] = "Межі параметрів";
+    var uk = new System.Globalization.CultureInfo("uk-UA");
+}
+<h2>Допустимі межі параметрів (аварійна сигналізація)</h2>
+<p class="text-muted">Показання перевіряються на сервері при кожному надходженні з MQTT. Порожнє поле — межа не контролюється. Зміни зберігаються в базі даних і в журналі дій.</p>
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success py-2">@TempData["Message"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger py-2">@TempData["Error"]</div>
+}
+<table class="table w-auto align-middle">
+    <tr><th>Датчик</th><th>Мінімум</th><th>Максимум</th><th>Допустимий діапазон</th><th></th><th>Змінено</th></tr>
+    @foreach (SensorView s in Model)
+    {
+        <tr>
+            <td><b>@s.Tag</b> @s.Name, @s.Unit</td>
+            <td colspan="3">
+                <form method="post" asp-action="UpdateLimits" class="d-flex gap-2 align-items-center">
+                    <input type="hidden" name="topic" value="@s.Topic" />
+                    <input name="min" value="@s.Min?.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="form-control" style="width:110px" inputmode="decimal" />
+                    <input name="max" value="@s.Max?.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="form-control" style="width:110px" inputmode="decimal" />
+                    <span class="text-muted small" style="width:140px">@s.RangeLow … @s.RangeHigh</span>
+                    <button class="btn btn-warning">Зберегти</button>
+                </form>
+            </td>
+            <td></td>
+            <td class="small text-muted">@(s.LimitsUpdatedBy == null ? "за замовчуванням" : s.LimitsUpdatedBy + ", " + s.LimitsUpdatedAtUtc?.ToLocalTime().ToString("dd.MM HH:mm", uk))</td>
+        </tr>
+    }
+</table>

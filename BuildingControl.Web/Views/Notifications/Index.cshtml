@@ -1,0 +1,25 @@
+@using BuildingControl.Web.Notifications
+@model IReadOnlyList<INotificationChannel>
+
+@{
+    ViewData["Title"] = "Сповіщення";
+}
+
+<h2>Канали сповіщень</h2>
+<p class="text-muted">Повідомлення надсилаються при зміні стану параметра: «норма → аварія» та «аварія → норма». Токен бота зберігається в User Secrets.</p>
+<p class="text-success">@TempData["Message"]</p>
+
+<table class="table w-auto">
+    <tr><th>Канал</th><th>Стан</th></tr>
+    @foreach (INotificationChannel channel in Model)
+    {
+        <tr>
+            <td>@channel.Name</td>
+            <td>@(channel.IsConfigured ? "налаштовано" : "не налаштовано")</td>
+        </tr>
+    }
+</table>
+
+<form method="post" asp-action="Test">
+    <button class="btn btn-primary">Надіслати тестове повідомлення</button>
+</form>

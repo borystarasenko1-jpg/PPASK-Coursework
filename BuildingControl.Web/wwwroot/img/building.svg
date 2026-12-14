@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 480" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1040" height="480" fill="#f4f7fa"/>
+  <!-- Будівля -->
+  <polygon points="10,78 520,18 1030,78" fill="#d9e2ec" stroke="#5a6b7d" stroke-width="3"/>
+  <rect x="20" y="78" width="1000" height="372" fill="#ffffff" stroke="#5a6b7d" stroke-width="4"/>
+  <line x1="0" y1="450" x2="1040" y2="450" stroke="#5a6b7d" stroke-width="6"/>
+  <text x="520" y="62" text-anchor="middle" font-size="16" font-weight="600" fill="#33475b">Будівля №1 — приміщення, датчики та виконавчі механізми</text>
+
+  <!-- Шина даних MQTT -->
+  <line x1="60" y1="265" x2="980" y2="265" stroke="#7b8ea3" stroke-width="3" stroke-dasharray="10 6"/>
+  <text x="980" y="257" text-anchor="end" font-size="12" fill="#5a6b7d">MQTT-брокер Mosquitto · building/1/#</text>
+  <g stroke="#7b8ea3" stroke-width="2">
+    <line x1="145" y1="205" x2="145" y2="265"/>
+    <line x1="395" y1="205" x2="395" y2="265"/>
+    <line x1="645" y1="205" x2="645" y2="265"/>
+    <line x1="895" y1="205" x2="895" y2="265"/>
+    <line x1="145" y1="265" x2="145" y2="330"/>
+    <line x1="505" y1="265" x2="505" y2="330"/>
+    <line x1="865" y1="265" x2="865" y2="330"/>
+  </g>
+
+  <!-- Освітлення EL-1 -->
+  <line x1="980" y1="80" x2="980" y2="96" stroke="#5a6b7d" stroke-width="2"/>
+  <path d="M960,96 L1000,96 L990,112 L970,112 Z" fill="#ffe08a" stroke="#8a6d00" stroke-width="2"/>
+
+</svg>

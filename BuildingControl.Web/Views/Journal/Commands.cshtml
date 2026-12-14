@@ -1,0 +1,39 @@
+@model List<BuildingControl.Web.Data.CommandLog>
+@{
+    ViewData["Title"] = "Журнал команд";
+    string Status(string s) => s switch { "Done" => "виконано", "Rejected" => "відхилено", "Sent" => "надіслано", "Error" => "помилка", "Saved" => "збережено", _ => s };
+    string Css(string s) => s switch { "Done" or "Saved" => "", "Rejected" or "Error" => "table-danger", _ => "table-warning" };
+}
+<h2>Журнал дій користувачів і команд керування</h2>
+<form method="get" class="row g-2 align-items-end mb-2">
+    <div class="col-auto"><label class="form-label small mb-0">Користувач</label><input name="user" value="@ViewBag.User" class="form-control" /></div>
+    <div class="col-auto">
+        <label class="form-label small mb-0">Об'єкт</label>
+        <select name="target" class="form-select">
+            <option value="">усі</option>
+            @foreach (string t in new[] { "heating", "ventilation", "lighting", "scenario", "limits", "history" })
+            {
+                <option value="@t" selected="@(ViewBag.Target == t)">@t</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary">Фільтрувати</button>
+        <a class="btn btn-outline-success" asp-action="Commands" asp-route-user="@ViewBag.User" asp-route-target="@ViewBag.Target" asp-route-csv="true">Експорт CSV</a>
+    </div>
+</form>
+<table class="table table-sm">
+    <tr><th>Час</th><th>Користувач</th><th>Об'єкт</th><th>Команда</th><th>Параметри</th><th>Статус</th><th>Відповідь об'єкта</th></tr>
+    @foreach (var c in Model)
+    {
+        <tr class="@Css(c.Status)">
+            <td>@c.IssuedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+            <td>@c.UserName</td>
+            <td>@c.Target</td>
+            <td>@c.Command</td>
+            <td>@c.Details</td>
+            <td>@Status(c.Status)</td>
+            <td>@c.StatusMessage @(c.AckAtUtc.HasValue ? "(" + c.AckAtUtc.Value.ToLocalTime().ToString("HH:mm:ss") + ")" : "")</td>
+        </tr>
+    }
+</table>

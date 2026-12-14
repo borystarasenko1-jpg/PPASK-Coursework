@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SCADA BuildingControl</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/BuildingControl.Web.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-area="" asp-controller="Scheme" asp-action="Index">SCADA «Будівля №1»</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Scheme" asp-action="Index">Мнемосхема</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="History" asp-action="Index">Історія</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="History" asp-action="Trends">Тренди</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Journal" asp-action="Alarms">Аварії</a></li>
+                        }
+                        @if (User.IsInRole(AppRoles.Technician) || User.IsInRole(AppRoles.Admin))
+                        {
+                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Settings" asp-action="Index">Межі</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Notifications" asp-action="Index">Сповіщення</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Journal" asp-action="Commands">Журнал команд</a></li>
+                        }
+                        @if (User.IsInRole(AppRoles.Admin))
+                        {
+                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Users" asp-action="Index">Користувачі</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Journal" asp-action="Logins">Входи</a></li>
+                        }
+                    </ul>
+                    <div class="scada-clock">
+                        <b id="clock-time">@DateTime.Now.ToString("HH:mm:ss")</b>
+                        <small id="clock-date">@DateTime.Now.ToString("dddd, d MMMM yyyy 'р.'", new System.Globalization.CultureInfo("uk-UA"))</small>
+                    </div>
+                    <partial name="_LoginPartial" />
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container-fluid">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted">
+        <div class="container">
+            &copy; 2026 — веборієнтована SCADA «Система керування будівлею» (курсова робота, варіант 2)
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock-time').textContent =
+                now.toLocaleTimeString('uk-UA');
+            document.getElementById('clock-date').textContent =
+                now.toLocaleDateString('uk-UA',
+                    { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        }, 1000);
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

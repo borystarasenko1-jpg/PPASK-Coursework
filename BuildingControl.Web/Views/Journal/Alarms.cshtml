@@ -1,0 +1,39 @@
+@model List<BuildingControl.Web.Data.AlarmEvent>
+@{
+    ViewData["Title"] = "Журнал аварій";
+    var uk = new System.Globalization.CultureInfo("uk-UA");
+    string? kind = ViewBag.Kind;
+    DateTime? from = ViewBag.From;
+    DateTime? to = ViewBag.To;
+}
+<h2>Журнал аварій</h2>
+<form method="get" class="row g-2 align-items-end mb-2">
+    <div class="col-auto">
+        <label class="form-label small mb-0">Подія</label>
+        <select name="kind" class="form-select">
+            <option value="">усі</option>
+            <option value="Alarm" selected="@(kind == "Alarm")">аварія</option>
+            <option value="Normal" selected="@(kind == "Normal")">повернення до норми</option>
+        </select>
+    </div>
+    <div class="col-auto"><label class="form-label small mb-0">З</label><input type="datetime-local" name="from" value="@from?.ToString("yyyy-MM-ddTHH:mm")" class="form-control" /></div>
+    <div class="col-auto"><label class="form-label small mb-0">По</label><input type="datetime-local" name="to" value="@to?.ToString("yyyy-MM-ddTHH:mm")" class="form-control" /></div>
+    <div class="col-auto">
+        <button class="btn btn-primary">Фільтрувати</button>
+        <a class="btn btn-outline-success" asp-action="Alarms" asp-route-kind="@kind" asp-route-from="@from?.ToString("yyyy-MM-ddTHH:mm")" asp-route-to="@to?.ToString("yyyy-MM-ddTHH:mm")" asp-route-csv="true">Експорт CSV</a>
+    </div>
+</form>
+<table class="table table-sm w-auto">
+    <tr><th>Час</th><th>Датчик</th><th>Подія</th><th>Значення</th><th>Межі</th><th>Telegram</th></tr>
+    @foreach (var a in Model)
+    {
+        <tr class="@(a.Kind == "Alarm" ? "table-danger" : "table-success")">
+            <td>@a.TimeUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+            <td>@a.SensorName</td>
+            <td>@(a.Kind == "Alarm" ? (a.State == "High" ? "АВАРІЯ: вище максимуму" : "АВАРІЯ: нижче мінімуму") : "норма")</td>
+            <td class="text-end">@a.Value.ToString("0.#", uk) @a.Unit</td>
+            <td>@(a.Min?.ToString("0.#", uk) ?? "—") … @(a.Max?.ToString("0.#", uk) ?? "—")</td>
+            <td>@(a.Notified ? "надіслано" : "—")</td>
+        </tr>
+    }
+</table>

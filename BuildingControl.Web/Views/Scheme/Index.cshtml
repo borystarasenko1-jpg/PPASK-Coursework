@@ -1,0 +1,159 @@
+@model IReadOnlyList<SensorView>
+@{
+    ViewData["Title"] = "Мнемосхема";
+    var uk = new System.Globalization.CultureInfo("uk-UA");
+    DateTime today = DateTime.Today;
+    DateTime first = new DateTime(today.Year, today.Month, 1);
+    int offset = ((int)first.DayOfWeek + 6) % 7;   // понеділок = 0
+    int days = DateTime.DaysInMonth(today.Year, today.Month);
+    var actuators = (IReadOnlyList<ActuatorView>)ViewBag.Actuators;
+    bool canControl = User.IsInRole(AppRoles.Operator) || User.IsInRole(AppRoles.Technician) || User.IsInRole(AppRoles.Admin);
+    bool canConfigure = User.IsInRole(AppRoles.Technician) || User.IsInRole(AppRoles.Admin);
+}
+<div class="d-flex align-items-center gap-3 mb-2">
+    <h2 class="mb-0">Мнемосхема системи керування будівлею</h2>
+    <span id="link-status" class="badge bg-secondary">зв'язок: перевірка…</span>
+    <span id="scenario-badge" class="badge bg-secondary">сценарій: —</span>
+</div>
+@Html.AntiForgeryToken()
+<div class="scada-page">
+    <div>
+        <div class="scheme">
+            @foreach (SensorView s in Model)
+            {
+                <div class="sensor" data-topic="@s.Topic" data-unit="@s.Unit" data-binary="@(s.IsBinary ? "1" : "0")"
+                     style="left: @(s.X)px; top: @(s.Y)px;">
+                    <div class="name"><b>@s.Tag</b> @s.Name</div>
+                    <div class="value">—</div>
+                    <div class="limits">
+                        @if (s.IsBinary)
+                        {
+                            <span>двійковий сигнал</span>
+                        }
+                        else
+                        {
+                            <span>норма: @(s.Min?.ToString("0.#", uk) ?? "—") … @(s.Max?.ToString("0.#", uk) ?? "—") @s.Unit</span>
+                        }
+                    </div>
+                    <div class="time">—</div>
+                </div>
+            }
+            @foreach (ActuatorView a in actuators)
+            {
+                <div class="actuator off" data-topic="@a.Topic" data-kind="@a.Kind" style="left: @(a.X)px; top: @(a.Y)px;">
+                    <span class="icon">@(a.Kind == "fan" ? "✻" : a.Kind == "heater" ? "♨" : "☀")</span>
+                    <div class="info">
+                        <div class="name"><b>@a.Tag</b> @a.Name</div>
+                        <div class="state">ВИМК</div>
+                        <div class="mode">режим: —</div>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="scheme-status" id="scheme-status">Очікування даних від сервера…</div>
+
+        <h4 class="mt-3">Керування виконавчими механізмами</h4>
+        @if (!canControl)
+        {
+            <div class="alert alert-secondary py-2">Ваш обліковий запис має лише право перегляду. Керування доступне оператору, технічному спеціалісту й адміністратору.</div>
+        }
+        <div class="control-panel">
+            @foreach (ActuatorView a in actuators)
+            {
+                <div class="card control-card" data-key="@a.Key" data-topic="@a.Topic">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><b>@a.Tag</b> @a.Name</span>
+                        <span class="badge state-badge bg-secondary">—</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="small text-muted mb-2 reason">причина: —</div>
+                        <div class="btn-group mb-2" role="group">
+                            <button type="button" class="btn btn-outline-primary btn-sm cmd" data-cmd="auto" disabled="@(!canControl)">Автоматичний</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm cmd" data-cmd="manual" disabled="@(!canControl)">Ручний</button>
+                        </div>
+                        <div class="btn-group mb-2 ms-2" role="group">
+                            <button type="button" class="btn btn-success btn-sm cmd manual-only" data-cmd="on" disabled>Увімкнути</button>
+                            <button type="button" class="btn btn-danger btn-sm cmd manual-only" data-cmd="off" disabled>Вимкнути</button>
+                        </div>
+                        @if (a.SupportsSetpoints)
+                        {
+                            <form class="setpoints d-flex flex-wrap gap-2 align-items-end" data-key="@a.Key">
+                                <div>
+                                    <label class="form-label small mb-0">@(a.OnWhenAbove ? "Увімкнути при ≥" : "Увімкнути при ≤"), @a.Unit</label>
+                                    <input name="onLevel" class="form-control form-control-sm" style="width:90px" inputmode="decimal" disabled="@(!canControl)" />
+                                </div>
+                                <div>
+                                    <label class="form-label small mb-0">@(a.OnWhenAbove ? "Вимкнути при ≤" : "Вимкнути при ≥"), @a.Unit</label>
+                                    <input name="offLevel" class="form-control form-control-sm" style="width:90px" inputmode="decimal" disabled="@(!canControl)" />
+                                </div>
+                                <button class="btn btn-warning btn-sm" disabled="@(!canControl)">Задати уставки</button>
+                            </form>
+                            <div class="small text-muted mt-1">Допустимо @a.MinSetpoint…@a.MaxSetpoint @a.Unit; гістерезис — різниця між рівнями.</div>
+                        }
+                        else
+                        {
+                            <div class="small text-muted">Автоматично: увімкнення при русі (датчик MS-1), вимкнення без руху.</div>
+                        }
+                        <div class="small mt-2 result"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="side-panel">
+        <table class="cal">
+            <caption>@uk.TextInfo.ToTitleCase(today.ToString("MMMM yyyy", uk))</caption>
+            <tr><th>Пн</th><th>Вт</th><th>Ср</th><th>Чт</th><th>Пт</th><th>Сб</th><th>Нд</th></tr>
+            <tr>
+                @for (int i = 0; i < offset; i++)
+                {
+                    <td></td>
+                }
+                @for (int d = 1; d <= days; d++)
+                {
+                    bool isWeekend = (offset + d - 1) % 7 >= 5;
+                    string css = d == today.Day ? "today" : (isWeekend ? "weekend" : "");
+                    <td class="@css">@d</td>
+                    if ((offset + d) % 7 == 0 && d < days)
+                    {
+                        @:</tr><tr>
+                    }
+                }
+            </tr>
+        </table>
+
+        <div class="card mt-3">
+            <div class="card-header">Активні аварії</div>
+            <ul class="list-group list-group-flush" id="alarm-list">
+                <li class="list-group-item text-success">Аварій немає</li>
+            </ul>
+        </div>
+
+        @if (canConfigure)
+        {
+            <div class="card mt-3">
+                <div class="card-header">Режим симуляції об'єкта</div>
+                <div class="card-body d-grid gap-1">
+                    <button class="btn btn-outline-success btn-sm scenario" data-scenario="Normal">Нормальна робота</button>
+                    <button class="btn btn-outline-danger btn-sm scenario" data-scenario="Overheat">Аварія: перегрів</button>
+                    <button class="btn btn-outline-danger btn-sm scenario" data-scenario="Cold">Аварія: переохолодження</button>
+                    <button class="btn btn-outline-danger btn-sm scenario" data-scenario="HighHumidity">Аварія: висока вологість</button>
+                    <button class="btn btn-outline-danger btn-sm scenario" data-scenario="HighCo2">Аварія: високий CO₂</button>
+                    <div class="small mt-1" id="scenario-result"></div>
+                </div>
+            </div>
+        }
+
+        @if (User.IsInRole(AppRoles.Operator) || canConfigure)
+        {
+            <form method="post" asp-action="Save" class="mt-3">
+                <button class="btn btn-success w-100">Зберегти знімок показань</button>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/scheme.js" asp-append-version="true"></script>
+}

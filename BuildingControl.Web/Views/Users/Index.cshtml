@@ -1,0 +1,29 @@
+@model List<UserRoleRow>
+@{ ViewData["Title"] = "Користувачі"; }
+<h2>Користувачі та ролі</h2>
+<p class="text-success">@TempData["Message"]</p>
+<table class="table">
+    <tr><th>Email</th><th>Роль</th></tr>
+    @foreach (UserRoleRow u in Model)
+    {
+        <tr>
+            <td>@u.Email</td>
+            <td>
+                <form method="post" asp-action="SetRole" class="d-flex gap-2">
+                    <input type="hidden" name="id" value="@u.Id" />
+                    <select name="role" class="form-select w-auto">
+                        @if (string.IsNullOrEmpty(u.Role))
+                        {
+                            <option value="" selected>— без ролі (перегляд) —</option>
+                        }
+                        @foreach (string r in (string[])ViewBag.Roles)
+                        {
+                            <option value="@r" selected="@(r == u.Role)">@AppRoles.Display(r)</option>
+                        }
+                    </select>
+                    <button class="btn btn-primary">Застосувати</button>
+                </form>
+            </td>
+        </tr>
+    }
+</table>
