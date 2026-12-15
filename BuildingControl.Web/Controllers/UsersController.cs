@@ -3,6 +3,7 @@ using BuildingControl.Web.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace BuildingControl.Web.Controllers
 {
@@ -23,7 +24,7 @@ namespace BuildingControl.Web.Controllers
         {
             List<UserRoleRow> rows = new List<UserRoleRow>();
             List<IdentityUser> users =
-                _userManager.Users.OrderBy(u => u.Email).ToList();
+                await _userManager.Users.OrderBy(u => u.Email).ToListAsync();
 
             foreach (IdentityUser user in users)
             {

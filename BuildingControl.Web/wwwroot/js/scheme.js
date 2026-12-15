@@ -169,13 +169,15 @@ async function sendCommand(card, data) {
         if (!r.ok) {
             result.className = 'small mt-2 result text-danger';
             result.textContent = '✖ ' + r.message;
-            return;
+            return false;
         }
         result.textContent = r.message + ', очікування підтвердження…';
         await waitAck(r.commandId, result);
+        return true;
     } catch (e) {
         result.className = 'small mt-2 result text-danger';
         result.textContent = 'Помилка обміну з сервером';
+        return false;
     }
 }
 
@@ -188,8 +190,9 @@ document.querySelectorAll('.control-card').forEach(card => {
         form.addEventListener('input', () => form.dataset.touched = '1');
         form.addEventListener('submit', async ev => {
             ev.preventDefault();
-            await sendCommand(card, { key, command: 'setpoints', onLevel: form.onLevel.value, offLevel: form.offLevel.value });
-            delete form.dataset.touched;
+            // Відхилені значення лишаються у полях, щоб користувач міг їх виправити
+            const accepted = await sendCommand(card, { key, command: 'setpoints', onLevel: form.onLevel.value, offLevel: form.offLevel.value });
+            if (accepted) delete form.dataset.touched;
         });
     }
 });

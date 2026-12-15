@@ -35,9 +35,10 @@ namespace BuildingControl.Components.Simulation
             if (Scenario == Scenario.Cold) dT -= 1.0;
             Temperature = Math.Round(Clamp(Temperature + dT + Noise(0.1), -10, 50), 1);
 
-            // Вологість: люди і побут додають вологу, вентиляція її виводить
+            // Вологість: люди і побут додають вологу, вентиляція її виводить.
+            // Нижче 50 % осушення слабшає: повітря не стає сухішим за припливне (близько 35 %)
             double dH = Motion ? 0.9 : 0.4;
-            if (ventilationOn) dH -= 1.9;
+            if (ventilationOn) dH -= 1.9 * Clamp((Humidity - 35) / 15, 0, 1);
             if (Scenario == Scenario.HighHumidity) dH += 2.5;
             Humidity = Math.Round(Clamp(Humidity + dH + Noise(0.3), 15, 98), 0);
 

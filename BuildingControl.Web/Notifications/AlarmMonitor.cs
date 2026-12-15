@@ -3,6 +3,7 @@ using BuildingControl.Components.Monitoring;
 using BuildingControl.Web.Data;
 using BuildingControl.Web.Models;
 using BuildingControl.Web.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace BuildingControl.Web.Notifications
 {
@@ -74,6 +75,7 @@ namespace BuildingControl.Web.Notifications
             DateTimeOffset now = _time.GetUtcNow();
             string? message = null;
             AlarmEvent? evt = null;
+            bool delayed = false;
 
             lock (_lock)
             {
@@ -88,18 +90,26 @@ namespace BuildingControl.Web.Notifications
                 state.Min = min;
                 state.Max = max;
 
-                if (newState == state.Current)
-                {
-                    return;   // стан не змінився — повідомлення не надсилаємо
-                }
-
-                LimitState previous = state.Current;
-                state.Current = newState;
-                state.SinceUtc = now;
                 string time = now.ToLocalTime().ToString("HH:mm:ss", Culture);
+                LimitState previous = state.Current;
 
-                if (newState != LimitState.Normal)
+                if (newState == previous)
                 {
+                    // Стан не змінився — повідомлення не надсилаємо. Виняток: про цю аварію ще не повідомлено
+                    // через захист від «дрижання», а вона триває і після завершення паузи
+                    if (newState == LimitState.Normal || state.AlarmSent || now - state.LastAlarmSentUtc < Cooldown)
+                    {
+                        return;
+                    }
+                    state.AlarmSent = true;
+                    state.LastAlarmSentUtc = now;
+                    delayed = true;
+                    message = "🔴 АВАРІЯ " + time + "\n" + Describe(sensor, value, reading.Unit, newState, min, max);
+                }
+                else if (newState != LimitState.Normal)
+                {
+                    state.Current = newState;
+                    state.SinceUtc = now;
                     evt = NewEvent(sensor, reading, value, min, max, "Alarm", newState, now);
                     // Захист від «дрижання» біля межі: повторна аварія не частіше ніж раз на Cooldown
                     if (now - state.LastAlarmSentUtc >= Cooldown || previous != LimitState.Normal)
@@ -111,6 +121,8 @@ namespace BuildingControl.Web.Notifications
                 }
                 else
                 {
+                    state.Current = newState;
+                    state.SinceUtc = now;
                     evt = NewEvent(sensor, reading, value, min, max, "Normal", newState, now);
                     if (state.AlarmSent)
                     {
@@ -123,8 +135,17 @@ namespace BuildingControl.Web.Notifications
             // Надсилання поза lock: у lock не можна писати await
             if (message != null)
             {
-                int delivered = await _notifications.SendAsync(message);
-                evt!.Notified = delivered > 0;
+                DeliveryResult result = await _notifications.SendAsync(message);
+                // У журналі позначається лише доставка зовнішнім каналом (Telegram), а не запис у лог
+                bool notified = result.External > 0;
+                if (evt != null)
+                {
+                    evt.Notified = notified;
+                }
+                else if (delayed && notified)
+                {
+                    await MarkNotifiedAsync(reading.Topic);
+                }
             }
             if (evt != null)
             {
@@ -145,6 +166,31 @@ namespace BuildingControl.Web.Notifications
             Max = max,
             TimeUtc = now
         };
+
+        // Відкладене повідомлення: відмітка ставиться в уже записаній події аварії
+        private async Task MarkNotifiedAsync(string topic)
+        {
+            if (_scopes == null)
+            {
+                return;
+            }
+            try
+            {
+                using IServiceScope scope = _scopes.CreateScope();
+                ApplicationDbContext db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                AlarmEvent? last = await db.AlarmEvents.Where(a => a.Topic == topic && a.Kind == "Alarm")
+                    .OrderByDescending(a => a.TimeUtc).FirstOrDefaultAsync();
+                if (last != null)
+                {
+                    last.Notified = true;
+                    await db.SaveChangesAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning("Не вдалося оновити подію аварії: {Message}", ex.Message);
+            }
+        }
 
         private async Task SaveEventAsync(AlarmEvent evt)
         {

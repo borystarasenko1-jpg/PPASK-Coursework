@@ -1,5 +1,8 @@
 namespace BuildingControl.Web.Notifications
 {
+    // Total — усі канали, що прийняли повідомлення; External — лише зовнішні (без внутрішнього логу)
+    public sealed record DeliveryResult(int Total, int External);
+
     public class NotificationService
     {
         private readonly List<INotificationChannel> _channels;
@@ -14,9 +17,10 @@ namespace BuildingControl.Web.Notifications
             get { return _channels; }
         }
 
-        public async Task<int> SendAsync(string message)
+        public async Task<DeliveryResult> SendAsync(string message)
         {
             int delivered = 0;
+            int external = 0;
 
             foreach (INotificationChannel channel in _channels)
             {
@@ -29,10 +33,14 @@ namespace BuildingControl.Web.Notifications
                 if (ok)
                 {
                     delivered++;
+                    if (channel.IsExternal)
+                    {
+                        external++;
+                    }
                 }
             }
 
-            return delivered;
+            return new DeliveryResult(delivered, external);
         }
     }
 }

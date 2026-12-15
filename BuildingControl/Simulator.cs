@@ -27,6 +27,8 @@ namespace BuildingControl
         private readonly MotionSensor _motion = new();
         private readonly List<HysteresisController> _controllers;
         private readonly Dictionary<HysteresisController, Func<double>> _inputs;
+        private readonly HysteresisController _ventilation;
+        private readonly HysteresisDemand _co2Demand = new(HysteresisDemand.Co2OnLevel, HysteresisDemand.Co2OffLevel);
         private readonly object _sync = new();
         private readonly IMqttClient _client;
         private readonly MqttClientOptions _options;
@@ -44,6 +46,7 @@ namespace BuildingControl
                 OnReason = "Виявлено рух",
                 OffReason = "Руху немає"
             };
+            _ventilation = ventilation;
             _controllers = new List<HysteresisController> { heating, ventilation, lighting };
             _inputs = new Dictionary<HysteresisController, Func<double>>
             {
@@ -84,10 +87,11 @@ namespace BuildingControl
                         _humidity.Value = _model.Humidity;
                         _co2.Value = _model.Co2;
                         _motion.Value = _model.Motion;
+                        _co2Demand.Update(_co2.ReadValue());
 
                         foreach (HysteresisController c in _controllers)
                         {
-                            string? reason = c.Evaluate(_inputs[c]());
+                            string? reason = Evaluate(c);
                             if (reason != null || c.PublishedState == null)
                             {
                                 changes.Add((c, reason ?? "початковий стан"));
@@ -118,6 +122,17 @@ namespace BuildingControl
 
                 await Task.Delay(TimeSpan.FromSeconds(2), token);
             }
+        }
+
+        // Вентиляція працює за вологістю, а також за концентрацією CO₂
+        private string? Evaluate(HysteresisController c)
+        {
+            if (c != _ventilation)
+            {
+                return c.Evaluate(_inputs[c]());
+            }
+            return c.Evaluate(_inputs[c](), _co2Demand.IsActive, string.Format(CultureInfo.InvariantCulture,
+                "CO₂ = {0:0} ppm, вентиляція за якістю повітря (до {1} ppm)", _co2.ReadValue(), _co2Demand.OffLevel));
         }
 
         private string DescribeActuators()
@@ -198,7 +213,7 @@ namespace BuildingControl
                         case "auto":
                             controller.SetMode(ControlMode.Auto);
                             // Регулятор одразу оцінює поточне значення
-                            reason = controller.Evaluate(_inputs[controller]()) ?? "Режим: автоматичний";
+                            reason = Evaluate(controller) ?? "Режим: автоматичний";
                             publish = true;
                             break;
                         case "manual":
@@ -222,7 +237,7 @@ namespace BuildingControl
                                 error = controller.SetSetpoints(command.OnLevel.Value, command.OffLevel.Value);
                                 if (error == null)
                                 {
-                                    reason = controller.Evaluate(_inputs[controller]())
+                                    reason = Evaluate(controller)
                                         ?? string.Format(CultureInfo.InvariantCulture, "Уставки: увімкнення {0}, вимкнення {1}",
                                             controller.OnLevel, controller.OffLevel);
                                     publish = true;

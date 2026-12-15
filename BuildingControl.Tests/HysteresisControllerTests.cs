@@ -38,6 +38,29 @@ public class HysteresisControllerTests
     }
 
     [Fact]
+    public void Ventilation_WorksByCo2Demand_WhenHumidityIsNormal()
+    {
+        HysteresisController c = Ventilation();
+        var co2 = new HysteresisDemand(HysteresisDemand.Co2OnLevel, HysteresisDemand.Co2OffLevel);
+        Assert.Null(c.Evaluate(45, co2.Update(900)));
+        Assert.NotNull(c.Evaluate(45, co2.Update(1000)));
+        Assert.True(c.Actuator.IsOn);
+        Assert.Null(c.Evaluate(45, co2.Update(900)));       // зона гістерезису CO₂ — працює далі
+        Assert.True(c.Actuator.IsOn);
+        Assert.NotNull(c.Evaluate(45, co2.Update(800)));
+        Assert.False(c.Actuator.IsOn);
+    }
+
+    [Fact]
+    public void Co2Demand_DoesNotOverrideManualMode()
+    {
+        HysteresisController c = Ventilation();
+        c.SetMode(ControlMode.Manual);
+        Assert.Null(c.Evaluate(45, demand: true));
+        Assert.False(c.Actuator.IsOn);
+    }
+
+    [Fact]
     public void ManualCommand_IsRejected_InAutoMode()
     {
         HysteresisController c = Heating();

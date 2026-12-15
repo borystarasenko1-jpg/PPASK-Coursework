@@ -55,7 +55,7 @@
         <h4 class="mt-3">Керування виконавчими механізмами</h4>
         @if (!canControl)
         {
-            <div class="alert alert-secondary py-2">Ваш обліковий запис має лише право перегляду. Керування доступне оператору, технічному спеціалісту й адміністратору.</div>
+            <div class="alert alert-secondary py-2">Ваш обліковий запис має лише право перегляду. Керування доступне оператору, технічному спеціалісту й адміністратору; роль призначає адміністратор.</div>
         }
         <div class="control-panel">
             @foreach (ActuatorView a in actuators)
@@ -89,6 +89,10 @@
                                 <button class="btn btn-warning btn-sm" disabled="@(!canControl)">Задати уставки</button>
                             </form>
                             <div class="small text-muted mt-1">Допустимо @a.MinSetpoint…@a.MaxSetpoint @a.Unit; гістерезис — різниця між рівнями.</div>
+                            @if (a.Key == "ventilation")
+                            {
+                                <div class="small text-muted">Також працює за CO₂: вмикається від @BuildingControl.Components.Controls.HysteresisDemand.Co2OnLevel ppm, вимикається до @BuildingControl.Components.Controls.HysteresisDemand.Co2OffLevel ppm.</div>
+                            }
                         }
                         else
                         {

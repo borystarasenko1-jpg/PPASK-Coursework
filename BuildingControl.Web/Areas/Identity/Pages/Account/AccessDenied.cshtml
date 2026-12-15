@@ -1,0 +1,8 @@
+﻿@page
+@attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+@{
+    ViewData["Title"] = "Доступ заборонено";
+}
+
+<h1 class="text-danger">@ViewData["Title"]</h1>
+<p>Ваша роль не дає права на цю дію. Зверніться до адміністратора.</p>

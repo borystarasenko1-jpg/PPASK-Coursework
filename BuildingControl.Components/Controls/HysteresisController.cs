@@ -124,8 +124,9 @@ namespace BuildingControl.Components.Controls
             return isOn ? "Ручне керування: увімкнено" : "Ручне керування: вимкнено";
         }
 
-        // Автоматичне регулювання. Повертає причину, якщо стан змінився, інакше null
-        public string? Evaluate(double value)
+        // Автоматичне регулювання. Повертає причину, якщо стан змінився, інакше null.
+        // demand — додаткова вимога роботи за іншим параметром: вмикає механізм і не дає його вимкнути
+        public string? Evaluate(double value, bool demand = false, string? demandReason = null)
         {
             if (Mode != ControlMode.Auto)
             {
@@ -141,7 +142,13 @@ namespace BuildingControl.Components.Controls
                     SensorName, shown, Unit, OnWhenAbove ? "вище за" : "нижче за", OnLevel);
             }
 
-            if (Actuator.IsOn && ShouldTurnOff(value))
+            if (!Actuator.IsOn && demand)
+            {
+                Actuator.TurnOn();
+                return demandReason ?? "Додаткова вимога";
+            }
+
+            if (Actuator.IsOn && !demand && ShouldTurnOff(value))
             {
                 Actuator.TurnOff();
                 return OffReason ?? string.Format(CultureInfo.InvariantCulture, "{0} = {1} {2}, норма (поріг вимкнення {3})",

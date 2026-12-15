@@ -32,6 +32,11 @@ namespace BuildingControl.Web.Notifications
             }
         }
 
+        public bool IsExternal
+        {
+            get { return true; }
+        }
+
         public async Task<bool> SendAsync(string message)
         {
             if (!IsConfigured)

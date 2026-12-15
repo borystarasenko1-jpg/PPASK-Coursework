@@ -2,6 +2,7 @@ using System.Text.Json;
 using BuildingControl.Web.Models;
 using BuildingControl.Web.Notifications;
 using BuildingControl.Web.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace BuildingControl.Tests;
 
@@ -12,6 +13,7 @@ public class AlarmMonitorTests
         public List<string> Sent { get; } = new();
         public string Name => "fake";
         public bool IsConfigured => true;
+        public bool IsExternal => true;
 
         public Task<bool> SendAsync(string message)
         {
@@ -79,6 +81,35 @@ public class AlarmMonitorTests
         await monitor.CheckAsync(Temp(28));      // знову аварія через 10 с — без повідомлення
         Assert.Equal(2, channel.Sent.Count);
         Assert.NotEmpty(monitor.GetActiveAlarms());
+    }
+
+    [Fact]
+    public async Task DelayedAlarm_IsSentAfterCooldown_IfStillActive()
+    {
+        var (monitor, channel, time) = Create();
+        await monitor.CheckAsync(Temp(28));
+        time.Now = time.Now.AddSeconds(5);
+        await monitor.CheckAsync(Temp(26));      // норма
+        time.Now = time.Now.AddSeconds(5);
+        await monitor.CheckAsync(Temp(28));      // повторна аварія — повідомлення відкладено
+        Assert.Equal(2, channel.Sent.Count);
+        time.Now = time.Now.AddSeconds(60);
+        await monitor.CheckAsync(Temp(28.5));    // пауза минула, аварія триває — надсилаємо один раз
+        await monitor.CheckAsync(Temp(28.6));
+        Assert.Equal(3, channel.Sent.Count);
+        Assert.Contains("АВАРІЯ", channel.Sent[2]);
+        await monitor.CheckAsync(Temp(24));
+        Assert.Contains("НОРМА", channel.Sent[3]);
+    }
+
+    [Fact]
+    public async Task LogChannel_IsNotCountedAsExternalDelivery()
+    {
+        var log = new LogChannel(NullLogger<LogChannel>.Instance);
+        DeliveryResult onlyLog = await new NotificationService(new INotificationChannel[] { log }).SendAsync("тест");
+        Assert.Equal(new DeliveryResult(1, 0), onlyLog);
+        DeliveryResult both = await new NotificationService(new INotificationChannel[] { log, new FakeChannel() }).SendAsync("тест");
+        Assert.Equal(new DeliveryResult(2, 1), both);
     }
 
     [Fact]

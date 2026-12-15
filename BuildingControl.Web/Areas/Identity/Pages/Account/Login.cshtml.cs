@@ -68,15 +68,15 @@ namespace BuildingControl.Web.Areas.Identity.Pages.Account
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Required]
-            [EmailAddress]
+            [Required(ErrorMessage = "Вкажіть email")]
+            [EmailAddress(ErrorMessage = "Некоректний email")]
             public string Email { get; set; }
 
             /// <summary>
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Required]
+            [Required(ErrorMessage = "Вкажіть пароль")]
             [DataType(DataType.Password)]
             public string Password { get; set; }
 
@@ -84,7 +84,7 @@ namespace BuildingControl.Web.Areas.Identity.Pages.Account
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Display(Name = "Remember me?")]
+            [Display(Name = "Запам'ятати мене")]
             public bool RememberMe { get; set; }
         }
 
@@ -143,7 +143,7 @@ namespace BuildingControl.Web.Areas.Identity.Pages.Account
                 }
                 else
                 {
-                    ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+                    ModelState.AddModelError(string.Empty, "Неправильний email або пароль");
                     return Page();
                 }
             }

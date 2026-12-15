@@ -19,6 +19,11 @@ namespace BuildingControl.Web.Notifications
             get { return true; }
         }
 
+        public bool IsExternal
+        {
+            get { return false; }
+        }
+
         public Task<bool> SendAsync(string message)
         {
             _logger.LogWarning("СПОВІЩЕННЯ: {Message}", message);

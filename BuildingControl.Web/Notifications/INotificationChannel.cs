@@ -6,6 +6,9 @@ namespace BuildingControl.Web.Notifications
 
         bool IsConfigured { get; }
 
+        // true — повідомлення отримує людина (Telegram); false — лише внутрішній запис у лог
+        bool IsExternal { get; }
+
         Task<bool> SendAsync(string message);
     }
 }

@@ -1,0 +1,8 @@
+﻿@page
+@attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+@{
+    ViewData["Title"] = "Обліковий запис заблоковано";
+}
+
+<h1 class="text-danger">@ViewData["Title"]</h1>
+<p>Забагато невдалих спроб входу. Спробуйте знову через 5 хвилин.</p>

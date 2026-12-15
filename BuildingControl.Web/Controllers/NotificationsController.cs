@@ -35,7 +35,7 @@ namespace BuildingControl.Web.Controllers
                 }
             }
 
-            int delivered = await _notifications.SendAsync(text);
+            int delivered = (await _notifications.SendAsync(text)).Total;
 
             TempData["Message"] = "Доставлено через " + delivered + " з " +
                 configured + " налаштованих каналів.";
